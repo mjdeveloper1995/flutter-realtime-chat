@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/di/injection.dart';
+import 'core/push/active_chat.dart';
+import 'core/push/push_service.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
@@ -24,6 +26,8 @@ class _ChatAppState extends State<ChatApp> with WidgetsBindingObserver {
   late final AuthCubit _auth = getIt<AuthCubit>();
   late final GoRouter _router = createRouter(_auth);
   late final StreamSubscription<AppUser?> _profileSync;
+  late final List<StreamSubscription<ChatPush>> _pushSubs;
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -33,6 +37,35 @@ class _ChatAppState extends State<ChatApp> with WidgetsBindingObserver {
     // find them in the user list.
     _saveProfile(_auth.state);
     _profileSync = _auth.stream.listen(_saveProfile);
+
+    final push = getIt<PushService>();
+    _pushSubs = [
+      push.foreground.listen(_showInAppBanner),
+      push.opened.listen(_openChat),
+    ];
+  }
+
+  /// Foreground pushes: show a snackbar unless that chat is already open.
+  void _showInAppBanner(ChatPush push) {
+    if (getIt<ActiveChat>().value == push.chatId) return;
+    _messenger.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          '${push.title ?? 'New message'}: ${push.body ?? ''}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        action: SnackBarAction(label: 'Open', onPressed: () => _openChat(push)),
+      ),
+    );
+  }
+
+  /// Tapped pushes: open the sender's chat.
+  Future<void> _openChat(ChatPush push) async {
+    if (_auth.state == null) return;
+    final sender = await getIt<ChatRepository>().user(push.senderId).first;
+    if (sender == null || !mounted) return;
+    unawaited(_router.push(AppRoutes.chatPath(sender.id), extra: sender));
   }
 
   void _saveProfile(AppUser? user) {
@@ -44,6 +77,13 @@ class _ChatAppState extends State<ChatApp> with WidgetsBindingObserver {
             ChatUser(id: user.id, name: user.name, email: user.email),
           )
           .then((_) => repo.setPresence(user.id, online: true)),
+    );
+    // Push is best-effort: a denied permission or missing APNs setup must
+    // never block the app.
+    unawaited(
+      getIt<PushService>().start(user.id).catchError((Object e) {
+        debugPrint('Push setup skipped: $e');
+      }),
     );
   }
 
@@ -64,6 +104,9 @@ class _ChatAppState extends State<ChatApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_profileSync.cancel());
+    for (final s in _pushSubs) {
+      unawaited(s.cancel());
+    }
     _router.dispose();
     super.dispose();
   }
@@ -83,6 +126,7 @@ class _ChatAppState extends State<ChatApp> with WidgetsBindingObserver {
           darkTheme: AppTheme.dark,
           themeMode: mode,
           routerConfig: _router,
+          scaffoldMessengerKey: _messenger,
         ),
       ),
     );

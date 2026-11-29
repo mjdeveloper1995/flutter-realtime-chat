@@ -10,7 +10,7 @@ import '../domain/chat_user.dart';
 import '../domain/message.dart';
 
 /// Firestore layout:
-/// - `users/{uid}`: { name, nameLower, email, online, lastSeen }
+/// - `users/{uid}`: { name, nameLower, email, online, lastSeen, fcmTokens }
 /// - `chats/{chatId}`: { members, lastMessage, updatedAt, typing, lastRead }
 /// - `chats/{chatId}/messages/{id}`: { senderId, text, imageUrl?, sentAt }
 ///
@@ -39,6 +39,18 @@ class FirestoreChatRepository implements ChatRepository {
       _users.doc(userId).set({
         'online': online,
         'lastSeen': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+  @override
+  Future<void> addPushToken(String userId, String token) =>
+      _users.doc(userId).set({
+        'fcmTokens': FieldValue.arrayUnion([token]),
+      }, SetOptions(merge: true));
+
+  @override
+  Future<void> removePushToken(String userId, String token) =>
+      _users.doc(userId).set({
+        'fcmTokens': FieldValue.arrayRemove([token]),
       }, SetOptions(merge: true));
 
   @override

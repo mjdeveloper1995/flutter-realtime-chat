@@ -2,20 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_realtime_chat/app.dart';
 import 'package:flutter_realtime_chat/core/di/injection.dart';
 import 'package:flutter_realtime_chat/core/media/image_picker_service.dart';
+import 'package:flutter_realtime_chat/core/push/push_service.dart';
 import 'package:flutter_realtime_chat/features/auth/domain/app_user.dart';
 import 'package:flutter_realtime_chat/features/chat/domain/chat_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_chat_repository.dart';
+import '../../helpers/fake_push_service.dart';
 import '../../helpers/fake_image_picker.dart';
 
 void main() {
+  late FakePushService push;
+
   late FakeChatRepository chats;
   late FakeImagePicker picker;
 
   setUp(() async {
     await getIt.reset();
+    push = FakePushService();
     chats = FakeChatRepository(
       users: const [
         ChatUser(id: 'a', name: 'Asha Patel', email: 'asha@example.com'),
@@ -24,6 +29,7 @@ void main() {
     );
     picker = FakeImagePicker(result: FakeImagePicker.sample);
     await configureDependencies(
+      pushService: push,
       imagePicker: picker,
       authRepository: FakeAuthRepository(
         user: const AppUser(
@@ -169,6 +175,59 @@ void main() {
     );
   });
 
+  testWidgets('registers for push on start and unregisters on sign-out', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+    expect(push.started, ['me']);
+
+    await tester.tap(find.byKey(const Key('signOut')));
+    await tester.pumpAndSettle();
+    expect(push.stopped, ['me']);
+  });
+
+  testWidgets('tapping a notification opens that chat', (tester) async {
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+
+    push.openedController.add(
+      const ChatPush(chatId: 'a_me', senderId: 'a', title: 'Asha Patel'),
+    );
+    await _settleAsync(tester);
+
+    expect(find.text('Say hi to Asha Patel 👋'), findsOneWidget);
+  });
+
+  testWidgets('foreground push shows a banner, except inside that chat', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+
+    const fromRavi = ChatPush(
+      chatId: 'me_r',
+      senderId: 'r',
+      title: 'Ravi',
+      body: 'Are you free?',
+    );
+    push.foregroundController.add(fromRavi);
+    await tester.pumpAndSettle();
+    expect(find.text('Ravi: Are you free?'), findsOneWidget);
+
+    await tester.tap(find.text('Open'));
+    await _settleAsync(tester);
+    expect(find.text('Say hi to Ravi 👋'), findsOneWidget);
+    ScaffoldMessenger.of(
+      tester.element(find.byType(Scaffold).last),
+    ).clearSnackBars();
+    await tester.pumpAndSettle();
+
+    push.foregroundController.add(fromRavi);
+    await tester.pumpAndSettle();
+    expect(find.text('Ravi: Are you free?'), findsNothing);
+  });
+
   testWidgets('theme toggle switches brightness', (tester) async {
     await tester.pumpWidget(const ChatApp());
     await tester.pumpAndSettle();
@@ -179,4 +238,13 @@ void main() {
     final after = Theme.of(tester.element(find.byType(Scaffold))).brightness;
     expect(after, isNot(before));
   });
+}
+
+/// Lets async work started outside a frame (e.g. a repository lookup before
+/// navigating) finish, then settles animations.
+Future<void> _settleAsync(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 20)),
+  );
+  await tester.pumpAndSettle();
 }

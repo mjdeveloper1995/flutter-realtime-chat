@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/session/sign_out.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../bloc/users_cubit.dart';
-import '../../domain/chat_repository.dart';
 import '../presence_text.dart';
 import '../widgets/user_avatar.dart';
 
@@ -50,14 +50,7 @@ class _UsersView extends StatelessWidget {
             key: const Key('signOut'),
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
-            onPressed: () async {
-              final auth = context.read<AuthCubit>();
-              final id = auth.state?.id;
-              if (id != null) {
-                await getIt<ChatRepository>().setPresence(id, online: false);
-              }
-              await auth.signOut();
-            },
+            onPressed: () => signOutEverywhere(context.read<AuthCubit>()),
           ),
         ],
       ),

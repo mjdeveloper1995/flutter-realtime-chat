@@ -10,6 +10,11 @@ abstract interface class ChatRepository {
   /// Marks a user online or offline (and updates their last-seen time).
   Future<void> setPresence(String userId, {required bool online});
 
+  /// Saves a device token so the backend can push to this user.
+  Future<void> addPushToken(String userId, String token);
+
+  Future<void> removePushToken(String userId, String token);
+
   /// Everyone except [currentUserId], sorted by name.
   Stream<List<ChatUser>> users({required String currentUserId});
 

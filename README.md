@@ -26,19 +26,23 @@
 | ✅ | Firestore security rules: only chat members can read or write |
 | ✅ | Online status and last seen, typing indicator, read receipts (✓ / ✓✓) |
 | ✅ | Photo messages from camera or gallery, full-screen zoom (Cloud Storage) |
-| ⏳ | Push notifications (FCM) |
+| ✅ | Push notifications via a Cloud Function, tap to open the chat, in-app banner when the app is open |
 
 ## 🏗️ Architecture
 
 ```
 lib/
-├── core/            # DI, routing, theme: shared across features
-│   ├── di/
+├── core/            # shared across features
+│   ├── di/          # get_it setup
+│   ├── media/       # image picker abstraction
+│   ├── push/        # FCM registration, foreground + tapped notifications
 │   ├── router/
+│   ├── session/     # sign-out (offline + unregister push first)
 │   └── theme/
 └── features/
     ├── auth/        # email auth: repository contract, Firebase impl, cubits, pages
-    └── chat/        # people list + 1:1 chat: Firestore repository, cubits, pages
+    └── chat/        # people, chat, photos, presence: Firestore/Storage repo, cubits, pages
+functions/           # Cloud Function: push on new message, stale-token cleanup
 ```
 
 - **Presentation:** widgets + BLoC/Cubit (`flutter_bloc`)
@@ -62,7 +66,9 @@ flutter run
 3. Run `firebase login`, then `flutterfire configure` in the project folder and pick your project.
    This replaces the placeholder `lib/firebase_options.dart` with your project's config.
 4. Deploy the security rules: `firebase use --add` (pick your project), then `firebase deploy --only firestore:rules,storage`.
-5. `flutter run` on two devices or simulators, sign up with two accounts, and chat 🎉
+5. Deploy the push function: `cd functions && npm install && cd .. && firebase deploy --only functions`.
+   - **iOS only:** in Xcode enable *Push Notifications* and *Background Modes → Remote notifications*, and upload an APNs key in Firebase → Project settings → Cloud Messaging.
+6. `flutter run` on two devices or simulators, sign up with two accounts, and chat 🎉
 
 > iOS needs a deployment target of 15.0 or higher (set it in `ios/Podfile` and Xcode).
 
@@ -71,7 +77,7 @@ Tests never touch Firebase: they use in-memory fake repositories.
 ### Firestore data model
 
 ```
-users/{uid}                     name, nameLower, email, online, lastSeen
+users/{uid}                     name, nameLower, email, online, lastSeen, fcmTokens[]
 chats/{uidA_uidB}               members, lastMessage, updatedAt, typing{uid}, lastRead{uid}
 chats/{uidA_uidB}/messages/{id} senderId, text, imageUrl?, sentAt
 Storage: chat_images/{uidA_uidB}/{uuid}.jpg
@@ -84,7 +90,7 @@ flutter analyze
 flutter test
 ```
 
-Both run on every pull request through GitHub Actions.
+Both run on every pull request through GitHub Actions, together with the Cloud Function's unit tests (`cd functions && npm test`).
 
 ## 👋 About the author
 
