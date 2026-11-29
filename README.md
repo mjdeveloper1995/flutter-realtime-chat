@@ -38,8 +38,7 @@ lib/
 │   └── theme/
 └── features/
     ├── auth/        # email auth: repository contract, Firebase impl, cubits, pages
-    ├── chat/        # people list + 1:1 chat: Firestore repository, cubits, pages
-    └── home/
+    └── chat/        # people list + 1:1 chat: Firestore repository, cubits, pages
 ```
 
 - **Presentation:** widgets + BLoC/Cubit (`flutter_bloc`)
