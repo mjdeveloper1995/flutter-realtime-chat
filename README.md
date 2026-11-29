@@ -22,7 +22,8 @@
 | ✅ | Clean Architecture skeleton, DI, routing, CI |
 | ✅ | Email sign-up and sign-in with friendly errors (Firebase Auth) |
 | ⏳ | Google sign-in |
-| ⏳ | User list and 1:1 real-time chat (Cloud Firestore) |
+| ✅ | People list with search, and 1:1 real-time chat (Cloud Firestore) |
+| ✅ | Firestore security rules: only chat members can read or write |
 | ⏳ | Typing indicator, online status, read receipts |
 | ⏳ | Image messages (Firebase Storage) |
 | ⏳ | Push notifications (FCM) |
@@ -37,7 +38,7 @@ lib/
 │   └── theme/
 └── features/
     ├── auth/        # email auth: repository contract, Firebase impl, cubits, pages
-    ├── chat/        # data / domain / presentation
+    ├── chat/        # people list + 1:1 chat: Firestore repository, cubits, pages
     └── home/
 ```
 
@@ -57,15 +58,24 @@ flutter run
 
 ### 🔥 Firebase setup
 
-1. Create a project in the [Firebase console](https://console.firebase.google.com) and enable **Authentication → Email/Password**.
+1. Create a project in the [Firebase console](https://console.firebase.google.com), enable **Authentication → Email/Password**, and create a **Firestore Database**.
 2. Install the CLIs: `npm i -g firebase-tools` and `dart pub global activate flutterfire_cli`.
 3. Run `firebase login`, then `flutterfire configure` in the project folder and pick your project.
    This replaces the placeholder `lib/firebase_options.dart` with your project's config.
-4. `flutter run` 🎉
+4. Deploy the security rules: `firebase use --add` (pick your project), then `firebase deploy --only firestore:rules`.
+5. `flutter run` on two devices or simulators, sign up with two accounts, and chat 🎉
 
 > iOS needs a deployment target of 15.0 or higher (set it in `ios/Podfile` and Xcode).
 
-Tests never touch Firebase: they use an in-memory `FakeAuthRepository`.
+Tests never touch Firebase: they use in-memory fake repositories.
+
+### Firestore data model
+
+```
+users/{uid}                     name, nameLower, email
+chats/{uidA_uidB}               members, lastMessage, updatedAt
+chats/{uidA_uidB}/messages/{id} senderId, text, sentAt
+```
 
 ## ✅ Quality
 

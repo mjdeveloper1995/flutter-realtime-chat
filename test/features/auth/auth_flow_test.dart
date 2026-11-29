@@ -4,11 +4,15 @@ import 'package:flutter_realtime_chat/core/di/injection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_chat_repository.dart';
 
 void main() {
   setUp(() async {
     await getIt.reset();
-    await configureDependencies(authRepository: FakeAuthRepository());
+    await configureDependencies(
+      authRepository: FakeAuthRepository(),
+      chatRepository: FakeChatRepository(),
+    );
   });
 
   testWidgets('signed-out user sees sign-in, can sign in and sign out', (
