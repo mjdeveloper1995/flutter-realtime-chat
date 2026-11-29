@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/media/picked_image.dart';
 import '../../domain/chat_meta.dart';
 import '../../domain/chat_repository.dart';
 import '../../domain/chat_user.dart';
@@ -15,6 +16,8 @@ class ChatState extends Equatable {
     this.other,
     this.otherTyping = false,
     this.otherLastRead,
+    this.uploading = false,
+    this.error,
   });
 
   final bool loading;
@@ -24,6 +27,12 @@ class ChatState extends Equatable {
   final ChatUser? other;
   final bool otherTyping;
   final DateTime? otherLastRead;
+
+  /// A photo is being uploaded.
+  final bool uploading;
+
+  /// One-off error to show, e.g. a failed upload.
+  final String? error;
 
   /// Whether the other person has read [message].
   bool isRead(Message message) {
@@ -38,12 +47,16 @@ class ChatState extends Equatable {
     ChatUser? other,
     bool? otherTyping,
     DateTime? otherLastRead,
+    bool? uploading,
+    String? error,
   }) => ChatState(
     loading: loading ?? this.loading,
     messages: messages ?? this.messages,
     other: other ?? this.other,
     otherTyping: otherTyping ?? this.otherTyping,
     otherLastRead: otherLastRead ?? this.otherLastRead,
+    uploading: uploading ?? this.uploading,
+    error: error,
   );
 
   @override
@@ -53,6 +66,8 @@ class ChatState extends Equatable {
     other,
     otherTyping,
     otherLastRead,
+    uploading,
+    error,
   ];
 }
 
@@ -146,6 +161,27 @@ class ChatCubit extends Cubit<ChatState> {
       senderId: currentUserId,
       text: trimmed,
     );
+  }
+
+  /// Uploads and sends a photo. Failures surface as [ChatState.error].
+  Future<void> sendImage(PickedImage image) async {
+    emit(state.copyWith(uploading: true));
+    try {
+      await _repository.sendImage(
+        chatId: chatId,
+        members: _members,
+        senderId: currentUserId,
+        image: image,
+      );
+      emit(state.copyWith(uploading: false));
+    } on Object {
+      emit(
+        state.copyWith(
+          uploading: false,
+          error: "Couldn't send the photo. Please try again.",
+        ),
+      );
+    }
   }
 
   @override
