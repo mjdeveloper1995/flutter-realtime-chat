@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/media/image_picker_service.dart';
+import '../../../../core/push/active_chat.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../domain/chat_repository.dart';
 import '../../domain/chat_user.dart';
@@ -42,9 +43,19 @@ class _ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<_ChatView> {
   final _input = TextEditingController();
+  late final ActiveChat _activeChat = getIt<ActiveChat>();
+  late final String _chatId;
+
+  @override
+  void initState() {
+    super.initState();
+    _chatId = context.read<ChatCubit>().chatId;
+    _activeChat.value = _chatId;
+  }
 
   @override
   void dispose() {
+    if (_activeChat.value == _chatId) _activeChat.value = null;
     _input.dispose();
     super.dispose();
   }

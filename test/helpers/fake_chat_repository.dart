@@ -53,6 +53,16 @@ class FakeChatRepository implements ChatRepository {
 
   ChatUser? userById(String id) => _users[id];
 
+  final Map<String, Set<String>> pushTokens = {};
+
+  @override
+  Future<void> addPushToken(String userId, String token) async =>
+      (pushTokens[userId] ??= {}).add(token);
+
+  @override
+  Future<void> removePushToken(String userId, String token) async =>
+      pushTokens[userId]?.remove(token);
+
   @override
   Stream<List<ChatUser>> users({required String currentUserId}) => _watch(() {
     final list = _users.values.where((u) => u.id != currentUserId).toList()

@@ -5,11 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_chat_repository.dart';
+import '../../helpers/fake_push_service.dart';
 
 void main() {
+  late FakePushService push;
+
   setUp(() async {
     await getIt.reset();
+    push = FakePushService();
     await configureDependencies(
+      pushService: push,
       authRepository: FakeAuthRepository(),
       chatRepository: FakeChatRepository(),
     );
