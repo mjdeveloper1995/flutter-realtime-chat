@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/media/network_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/message.dart';
 import '../pages/image_viewer_page.dart';
@@ -103,8 +104,8 @@ class _Photo extends StatelessWidget {
         tag: url,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: Image.network(
-            url,
+          child: Image(
+            image: networkImageProvider(url),
             width: 220,
             height: 220,
             fit: BoxFit.cover,

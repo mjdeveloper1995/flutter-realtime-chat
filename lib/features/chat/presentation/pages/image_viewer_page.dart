@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/media/network_image.dart';
+
 /// Full-screen, zoomable photo.
 class ImageViewerPage extends StatelessWidget {
   const ImageViewerPage({required this.url, super.key});
@@ -21,7 +23,10 @@ class ImageViewerPage extends StatelessWidget {
       body: Center(
         child: InteractiveViewer(
           maxScale: 5,
-          child: Hero(tag: url, child: Image.network(url)),
+          child: Hero(
+            tag: url,
+            child: Image(image: networkImageProvider(url)),
+          ),
         ),
       ),
     );

@@ -13,6 +13,8 @@ abstract final class AppTheme {
       brightness: brightness,
     );
     return ThemeData(
+      // Lets emoji render in generated screenshots; devices use system fonts.
+      fontFamilyFallback: const ['NotoColorEmoji'],
       useMaterial3: true,
       colorScheme: scheme,
       appBarTheme: AppBarTheme(
