@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_realtime_chat/core/media/picked_image.dart';
 import 'package:flutter_realtime_chat/features/chat/domain/chat_meta.dart';
 import 'package:flutter_realtime_chat/features/chat/domain/chat_repository.dart';
 import 'package:flutter_realtime_chat/features/chat/domain/chat_user.dart';
@@ -91,6 +92,33 @@ class FakeChatRepository implements ChatRepository {
       ),
     );
     _typing[chatId]?.remove(senderId);
+    _changes.add(null);
+  }
+
+  /// Set to make the next [sendImage] fail.
+  bool failNextUpload = false;
+
+  @override
+  Future<void> sendImage({
+    required String chatId,
+    required List<String> members,
+    required String senderId,
+    required PickedImage image,
+  }) async {
+    if (failNextUpload) {
+      failNextUpload = false;
+      throw Exception('upload failed');
+    }
+    final list = _messages[chatId] ??= [];
+    list.add(
+      Message(
+        id: '${list.length}',
+        senderId: senderId,
+        text: '',
+        imageUrl: 'https://example.com/photo-${list.length}.${image.extension}',
+        sentAt: _tick(),
+      ),
+    );
     _changes.add(null);
   }
 

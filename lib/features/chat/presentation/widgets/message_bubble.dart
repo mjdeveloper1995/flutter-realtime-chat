@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/message.dart';
+import '../pages/image_viewer_page.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -47,13 +48,16 @@ class MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                message.text,
-                style: TextStyle(
-                  color: isMine ? Colors.white : scheme.onSurface,
-                  fontSize: 15,
+              if (message.isImage)
+                _Photo(url: message.imageUrl!)
+              else
+                Text(
+                  message.text,
+                  style: TextStyle(
+                    color: isMine ? Colors.white : scheme.onSurface,
+                    fontSize: 15,
+                  ),
                 ),
-              ),
               const SizedBox(height: 2),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -77,6 +81,45 @@ class MessageBubble extends StatelessWidget {
                 ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      key: const Key('photoMessage'),
+      onTap: () => ImageViewerPage.open(context, url),
+      child: Hero(
+        tag: url,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.network(
+            url,
+            width: 220,
+            height: 220,
+            fit: BoxFit.cover,
+            loadingBuilder: (context, child, progress) => progress == null
+                ? child
+                : const SizedBox.square(
+                    dimension: 220,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+            errorBuilder: (context, error, stack) => Container(
+              width: 220,
+              height: 220,
+              color: scheme.surfaceContainerHighest,
+              child: const Icon(Icons.broken_image_outlined, size: 40),
+            ),
           ),
         ),
       ),

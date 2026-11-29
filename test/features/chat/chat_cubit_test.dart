@@ -4,6 +4,7 @@ import 'package:flutter_realtime_chat/features/chat/presentation/bloc/chat_cubit
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_chat_repository.dart';
+import '../../helpers/fake_image_picker.dart';
 
 const asha = ChatUser(id: 'a', name: 'Asha', email: 'asha@example.com');
 
@@ -81,5 +82,35 @@ void main() {
     expect(mine.state.other?.online, isTrue);
 
     await mine.close();
+  });
+
+  test('sends a photo and shows upload progress', () async {
+    final repo = FakeChatRepository();
+    final cubit = ChatCubit(repo, currentUserId: 'me', otherUserId: 'a');
+    final states = <bool>[];
+    final sub = cubit.stream.listen((s) => states.add(s.uploading));
+
+    await cubit.sendImage(FakeImagePicker.sample);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(states.first, isTrue);
+    expect(cubit.state.uploading, isFalse);
+    final msg = cubit.state.messages.single;
+    expect(msg.isImage, isTrue);
+    expect(msg.imageUrl, endsWith('.png'));
+
+    await sub.cancel();
+    await cubit.close();
+  });
+
+  test('reports a failed photo upload', () async {
+    final repo = FakeChatRepository()..failNextUpload = true;
+    final cubit = ChatCubit(repo, currentUserId: 'me', otherUserId: 'a');
+
+    await cubit.sendImage(FakeImagePicker.sample);
+
+    expect(cubit.state.uploading, isFalse);
+    expect(cubit.state.error, contains("Couldn't send the photo"));
+    await cubit.close();
   });
 }

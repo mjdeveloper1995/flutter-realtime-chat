@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Chat photos: only the two members of the chat can read or upload.
+    match /chat_images/{chatId}/{fileName} {
+      function isMember() {
+        return request.auth != null && chatId.split('_').hasAny([request.auth.uid]);
+      }
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
+  }
+}

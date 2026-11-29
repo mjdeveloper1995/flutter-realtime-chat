@@ -1,3 +1,4 @@
+import '../../../core/media/picked_image.dart';
 import 'chat_meta.dart';
 import 'chat_user.dart';
 import 'message.dart';
@@ -26,6 +27,14 @@ abstract interface class ChatRepository {
     required List<String> members,
     required String senderId,
     required String text,
+  });
+
+  /// Uploads [image] and posts it as a photo message.
+  Future<void> sendImage({
+    required String chatId,
+    required List<String> members,
+    required String senderId,
+    required PickedImage image,
   });
 
   Future<void> setTyping({

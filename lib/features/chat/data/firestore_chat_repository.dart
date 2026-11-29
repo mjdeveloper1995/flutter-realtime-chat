@@ -1,4 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/media/picked_image.dart';
 
 import '../domain/chat_meta.dart';
 import '../domain/chat_repository.dart';
@@ -8,11 +12,15 @@ import '../domain/message.dart';
 /// Firestore layout:
 /// - `users/{uid}`: { name, nameLower, email, online, lastSeen }
 /// - `chats/{chatId}`: { members, lastMessage, updatedAt, typing, lastRead }
-/// - `chats/{chatId}/messages/{id}`: { senderId, text, sentAt }
+/// - `chats/{chatId}/messages/{id}`: { senderId, text, imageUrl?, sentAt }
+///
+/// Photos are stored in Cloud Storage at `chat_images/{chatId}/{uuid}.{ext}`.
 class FirestoreChatRepository implements ChatRepository {
-  FirestoreChatRepository(this._db);
+  FirestoreChatRepository(this._db, this._storage);
 
   final FirebaseFirestore _db;
+  final FirebaseStorage _storage;
+  static const _uuid = Uuid();
 
   CollectionReference<Map<String, dynamic>> get _users =>
       _db.collection('users');
@@ -64,6 +72,7 @@ class FirestoreChatRepository implements ChatRepository {
             id: d.id,
             senderId: data['senderId'] as String? ?? '',
             text: data['text'] as String? ?? '',
+            imageUrl: data['imageUrl'] as String?,
             sentAt: (data['sentAt'] as Timestamp?)?.toDate(),
           );
         }).toList(),
@@ -94,17 +103,58 @@ class FirestoreChatRepository implements ChatRepository {
     required List<String> members,
     required String senderId,
     required String text,
+  }) => _post(
+    chatId: chatId,
+    members: members,
+    senderId: senderId,
+    message: {'text': text},
+    preview: text,
+  );
+
+  @override
+  Future<void> sendImage({
+    required String chatId,
+    required List<String> members,
+    required String senderId,
+    required PickedImage image,
+  }) async {
+    final ref = _storage.ref(
+      'chat_images/$chatId/${_uuid.v4()}.${image.extension}',
+    );
+    await ref.putData(
+      image.bytes,
+      SettableMetadata(
+        contentType: image.mimeType,
+        customMetadata: {'senderId': senderId},
+      ),
+    );
+    final url = await ref.getDownloadURL();
+    await _post(
+      chatId: chatId,
+      members: members,
+      senderId: senderId,
+      message: {'text': '', 'imageUrl': url},
+      preview: '📷 Photo',
+    );
+  }
+
+  Future<void> _post({
+    required String chatId,
+    required List<String> members,
+    required String senderId,
+    required Map<String, Object> message,
+    required String preview,
   }) async {
     final chat = _chats.doc(chatId);
     final batch = _db.batch()
       ..set(chat.collection('messages').doc(), {
+        ...message,
         'senderId': senderId,
-        'text': text,
         'sentAt': FieldValue.serverTimestamp(),
       })
       ..set(chat, {
         'members': members,
-        'lastMessage': text,
+        'lastMessage': preview,
         'updatedAt': FieldValue.serverTimestamp(),
         'typing': {senderId: false},
       }, SetOptions(merge: true));

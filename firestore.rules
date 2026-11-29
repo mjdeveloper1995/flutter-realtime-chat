@@ -19,8 +19,16 @@ service cloud.firestore {
         allow create: if isMember()
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 2000;
+          && (
+            // text message
+            (request.resource.data.text.size() > 0
+              && request.resource.data.text.size() <= 2000
+              && !('imageUrl' in request.resource.data))
+            ||
+            // photo message
+            (request.resource.data.text == ''
+              && request.resource.data.imageUrl is string)
+          );
         allow update, delete: if false;
       }
     }

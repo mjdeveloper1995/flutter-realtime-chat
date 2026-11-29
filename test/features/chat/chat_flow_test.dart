@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_realtime_chat/app.dart';
 import 'package:flutter_realtime_chat/core/di/injection.dart';
+import 'package:flutter_realtime_chat/core/media/image_picker_service.dart';
 import 'package:flutter_realtime_chat/features/auth/domain/app_user.dart';
 import 'package:flutter_realtime_chat/features/chat/domain/chat_user.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_chat_repository.dart';
+import '../../helpers/fake_image_picker.dart';
 
 void main() {
   late FakeChatRepository chats;
+  late FakeImagePicker picker;
 
   setUp(() async {
     await getIt.reset();
@@ -19,7 +22,9 @@ void main() {
         ChatUser(id: 'r', name: 'Ravi', email: 'ravi@example.com'),
       ],
     );
+    picker = FakeImagePicker(result: FakeImagePicker.sample);
     await configureDependencies(
+      imagePicker: picker,
       authRepository: FakeAuthRepository(
         user: const AppUser(
           id: 'me',
@@ -112,6 +117,56 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('readTick')), findsOneWidget);
+  });
+
+  testWidgets('sends a photo from the gallery', (tester) async {
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Asha Patel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('attachButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pickGallery')));
+    await tester.pumpAndSettle();
+
+    expect(picker.requests, [ImageSourceType.gallery]);
+    expect(find.byKey(const Key('photoMessage')), findsOneWidget);
+  });
+
+  testWidgets('cancelling the picker sends nothing', (tester) async {
+    picker.result = null;
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Asha Patel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('attachButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pickCamera')));
+    await tester.pumpAndSettle();
+
+    expect(picker.requests, [ImageSourceType.camera]);
+    expect(find.byKey(const Key('photoMessage')), findsNothing);
+    expect(find.text('Say hi to Asha Patel 👋'), findsOneWidget);
+  });
+
+  testWidgets('shows an error when a photo fails to send', (tester) async {
+    chats.failNextUpload = true;
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Asha Patel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('attachButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pickGallery')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text("Couldn't send the photo. Please try again."),
+      findsOneWidget,
+    );
   });
 
   testWidgets('theme toggle switches brightness', (tester) async {

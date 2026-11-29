@@ -25,7 +25,7 @@
 | ✅ | People list with search, and 1:1 real-time chat (Cloud Firestore) |
 | ✅ | Firestore security rules: only chat members can read or write |
 | ✅ | Online status and last seen, typing indicator, read receipts (✓ / ✓✓) |
-| ⏳ | Image messages (Firebase Storage) |
+| ✅ | Photo messages from camera or gallery, full-screen zoom (Cloud Storage) |
 | ⏳ | Push notifications (FCM) |
 
 ## 🏗️ Architecture
@@ -57,11 +57,11 @@ flutter run
 
 ### 🔥 Firebase setup
 
-1. Create a project in the [Firebase console](https://console.firebase.google.com), enable **Authentication → Email/Password**, and create a **Firestore Database**.
+1. Create a project in the [Firebase console](https://console.firebase.google.com), enable **Authentication → Email/Password**, create a **Firestore Database**, and (on the Blaze plan) enable **Storage**.
 2. Install the CLIs: `npm i -g firebase-tools` and `dart pub global activate flutterfire_cli`.
 3. Run `firebase login`, then `flutterfire configure` in the project folder and pick your project.
    This replaces the placeholder `lib/firebase_options.dart` with your project's config.
-4. Deploy the security rules: `firebase use --add` (pick your project), then `firebase deploy --only firestore:rules`.
+4. Deploy the security rules: `firebase use --add` (pick your project), then `firebase deploy --only firestore:rules,storage`.
 5. `flutter run` on two devices or simulators, sign up with two accounts, and chat 🎉
 
 > iOS needs a deployment target of 15.0 or higher (set it in `ios/Podfile` and Xcode).
@@ -73,7 +73,8 @@ Tests never touch Firebase: they use in-memory fake repositories.
 ```
 users/{uid}                     name, nameLower, email, online, lastSeen
 chats/{uidA_uidB}               members, lastMessage, updatedAt, typing{uid}, lastRead{uid}
-chats/{uidA_uidB}/messages/{id} senderId, text, sentAt
+chats/{uidA_uidB}/messages/{id} senderId, text, imageUrl?, sentAt
+Storage: chat_images/{uidA_uidB}/{uuid}.jpg
 ```
 
 ## ✅ Quality
