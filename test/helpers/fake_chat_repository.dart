@@ -53,6 +53,30 @@ class FakeChatRepository implements ChatRepository {
 
   ChatUser? userById(String id) => _users[id];
 
+  /// Adds a message directly, for demo data.
+  void seedMessage(
+    String chatId, {
+    required String senderId,
+    required DateTime sentAt,
+    String text = '',
+    String? imageUrl,
+  }) {
+    final list = _messages[chatId] ??= [];
+    list.add(
+      Message(
+        id: '${list.length}',
+        senderId: senderId,
+        text: text,
+        imageUrl: imageUrl,
+        sentAt: sentAt,
+      ),
+    );
+  }
+
+  /// Sets when [userId] last read [chatId], for demo data.
+  void seedLastRead(String chatId, String userId, DateTime at) =>
+      (_lastRead[chatId] ??= {})[userId] = at;
+
   final Map<String, Set<String>> pushTokens = {};
 
   @override

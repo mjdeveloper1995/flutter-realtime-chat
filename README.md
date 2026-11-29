@@ -12,7 +12,9 @@
 
 </div>
 
-> 🚧 **Work in progress.** Built in small, reviewed pull requests. See the roadmap below.
+<p align="center">
+  <img src="docs/screenshots/showcase.png" alt="Flutter Realtime Chat screens: sign in, people with presence, chat with typing, read receipts and photos, dark mode with push" width="100%"/>
+</p>
 
 ## ✨ Features
 
@@ -21,12 +23,24 @@
 | ✅ | Brand theme with light and dark mode |
 | ✅ | Clean Architecture skeleton, DI, routing, CI |
 | ✅ | Email sign-up and sign-in with friendly errors (Firebase Auth) |
-| ⏳ | Google sign-in |
 | ✅ | People list with search, and 1:1 real-time chat (Cloud Firestore) |
 | ✅ | Firestore security rules: only chat members can read or write |
 | ✅ | Online status and last seen, typing indicator, read receipts (✓ / ✓✓) |
 | ✅ | Photo messages from camera or gallery, full-screen zoom (Cloud Storage) |
 | ✅ | Push notifications via a Cloud Function, tap to open the chat, in-app banner when the app is open |
+
+## 📱 Screens
+
+| Sign in | People | Chat | Dark chat | Push banner |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01_sign_in.png" width="160"/> | <img src="docs/screenshots/02_people.png" width="160"/> | <img src="docs/screenshots/03_chat.png" width="160"/> | <img src="docs/screenshots/04_chat_dark.png" width="160"/> | <img src="docs/screenshots/05_people_dark_push.png" width="160"/> |
+
+<details>
+<summary>▶️ Quick tour (GIF)</summary>
+<p align="center"><img src="docs/screenshots/demo.gif" width="300"/></p>
+</details>
+
+Screens are rendered from the real widgets with demo data (`flutter test screenshot --update-goldens`), so they always match the code.
 
 ## 🏗️ Architecture
 
