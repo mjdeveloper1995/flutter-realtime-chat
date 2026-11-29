@@ -20,7 +20,8 @@
 | :---: | --- |
 | ✅ | Brand theme with light and dark mode |
 | ✅ | Clean Architecture skeleton, DI, routing, CI |
-| ⏳ | Email and Google sign-in (Firebase Auth) |
+| ✅ | Email sign-up and sign-in with friendly errors (Firebase Auth) |
+| ⏳ | Google sign-in |
 | ⏳ | User list and 1:1 real-time chat (Cloud Firestore) |
 | ⏳ | Typing indicator, online status, read receipts |
 | ⏳ | Image messages (Firebase Storage) |
@@ -35,7 +36,7 @@ lib/
 │   ├── router/
 │   └── theme/
 └── features/
-    ├── auth/        # data / domain / presentation
+    ├── auth/        # email auth: repository contract, Firebase impl, cubits, pages
     ├── chat/        # data / domain / presentation
     └── home/
 ```
@@ -54,7 +55,17 @@ flutter pub get
 flutter run
 ```
 
-Firebase setup steps will be added with the auth feature.
+### 🔥 Firebase setup
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com) and enable **Authentication → Email/Password**.
+2. Install the CLIs: `npm i -g firebase-tools` and `dart pub global activate flutterfire_cli`.
+3. Run `firebase login`, then `flutterfire configure` in the project folder and pick your project.
+   This replaces the placeholder `lib/firebase_options.dart` with your project's config.
+4. `flutter run` 🎉
+
+> iOS needs a deployment target of 15.0 or higher (set it in `ios/Podfile` and Xcode).
+
+Tests never touch Firebase: they use an in-memory `FakeAuthRepository`.
 
 ## ✅ Quality
 
