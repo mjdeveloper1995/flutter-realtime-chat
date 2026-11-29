@@ -1,12 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../domain/chat_meta.dart';
 import '../domain/chat_repository.dart';
 import '../domain/chat_user.dart';
 import '../domain/message.dart';
 
 /// Firestore layout:
-/// - `users/{uid}`: { name, nameLower, email }
-/// - `chats/{chatId}`: { members, lastMessage, updatedAt }
+/// - `users/{uid}`: { name, nameLower, email, online, lastSeen }
+/// - `chats/{chatId}`: { members, lastMessage, updatedAt, typing, lastRead }
 /// - `chats/{chatId}/messages/{id}`: { senderId, text, sentAt }
 class FirestoreChatRepository implements ChatRepository {
   FirestoreChatRepository(this._db);
@@ -26,21 +27,28 @@ class FirestoreChatRepository implements ChatRepository {
   }, SetOptions(merge: true));
 
   @override
+  Future<void> setPresence(String userId, {required bool online}) =>
+      _users.doc(userId).set({
+        'online': online,
+        'lastSeen': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+  @override
   Stream<List<ChatUser>> users({required String currentUserId}) => _users
       .orderBy('nameLower')
       .snapshots()
       .map(
         (snap) => snap.docs
             .where((d) => d.id != currentUserId)
-            .map(
-              (d) => ChatUser(
-                id: d.id,
-                name: d.data()['name'] as String? ?? '',
-                email: d.data()['email'] as String? ?? '',
-              ),
-            )
+            .map((d) => _toUser(d.id, d.data()))
             .toList(),
       );
+
+  @override
+  Stream<ChatUser?> user(String userId) => _users
+      .doc(userId)
+      .snapshots()
+      .map((d) => d.exists ? _toUser(d.id, d.data()!) : null);
 
   @override
   Stream<List<Message>> messages(String chatId) => _chats
@@ -62,6 +70,25 @@ class FirestoreChatRepository implements ChatRepository {
       );
 
   @override
+  Stream<ChatMeta> chatMeta(String chatId) =>
+      _chats.doc(chatId).snapshots().map((d) {
+        final data = d.data() ?? const <String, dynamic>{};
+        final typing = (data['typing'] as Map<String, dynamic>?) ?? const {};
+        final lastRead =
+            (data['lastRead'] as Map<String, dynamic>?) ?? const {};
+        return ChatMeta(
+          typing: {
+            for (final e in typing.entries)
+              if (e.value == true) e.key,
+          },
+          lastRead: {
+            for (final e in lastRead.entries)
+              if (e.value is Timestamp) e.key: (e.value as Timestamp).toDate(),
+          },
+        );
+      });
+
+  @override
   Future<void> sendMessage({
     required String chatId,
     required List<String> members,
@@ -79,7 +106,37 @@ class FirestoreChatRepository implements ChatRepository {
         'members': members,
         'lastMessage': text,
         'updatedAt': FieldValue.serverTimestamp(),
+        'typing': {senderId: false},
       }, SetOptions(merge: true));
     await batch.commit();
   }
+
+  @override
+  Future<void> setTyping({
+    required String chatId,
+    required List<String> members,
+    required String userId,
+    required bool typing,
+  }) => _chats.doc(chatId).set({
+    'members': members,
+    'typing': {userId: typing},
+  }, SetOptions(merge: true));
+
+  @override
+  Future<void> markRead({
+    required String chatId,
+    required List<String> members,
+    required String userId,
+  }) => _chats.doc(chatId).set({
+    'members': members,
+    'lastRead': {userId: FieldValue.serverTimestamp()},
+  }, SetOptions(merge: true));
+
+  static ChatUser _toUser(String id, Map<String, dynamic> data) => ChatUser(
+    id: id,
+    name: data['name'] as String? ?? '',
+    email: data['email'] as String? ?? '',
+    online: data['online'] as bool? ?? false,
+    lastSeen: (data['lastSeen'] as Timestamp?)?.toDate(),
+  );
 }

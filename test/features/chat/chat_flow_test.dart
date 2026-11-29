@@ -65,6 +65,55 @@ void main() {
     expect(input.controller!.text, isEmpty);
   });
 
+  testWidgets('marks me online and shows online people', (tester) async {
+    await chats.setPresence('a', online: true);
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+
+    expect(chats.userById('me')?.online, isTrue);
+    expect(find.byKey(const Key('onlineDot')), findsOneWidget);
+    expect(find.text('Online'), findsOneWidget);
+  });
+
+  testWidgets('sign-out marks me offline', (tester) async {
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('signOut')));
+    await tester.pumpAndSettle();
+
+    expect(chats.userById('me')?.online, isFalse);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('shows typing and read ticks in the chat', (tester) async {
+    await tester.pumpWidget(const ChatApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Asha Patel'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('messageInput')), 'Hello!');
+    await tester.tap(find.byKey(const Key('sendButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sentTick')), findsOneWidget);
+
+    await chats.setTyping(
+      chatId: 'a_me',
+      members: const ['me', 'a'],
+      userId: 'a',
+      typing: true,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('typing…'), findsOneWidget);
+
+    await chats.markRead(
+      chatId: 'a_me',
+      members: const ['me', 'a'],
+      userId: 'a',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('readTick')), findsOneWidget);
+  });
+
   testWidgets('theme toggle switches brightness', (tester) async {
     await tester.pumpWidget(const ChatApp());
     await tester.pumpAndSettle();

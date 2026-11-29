@@ -6,6 +6,7 @@ import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../../domain/chat_repository.dart';
 import '../../domain/chat_user.dart';
 import '../bloc/chat_cubit.dart';
+import '../presence_text.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/user_avatar.dart';
 
@@ -59,14 +60,38 @@ class _ChatViewState extends State<_ChatView> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Row(
-          children: [
-            UserAvatar(initials: widget.other.initials, radius: 18),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(widget.other.name, overflow: TextOverflow.ellipsis),
-            ),
-          ],
+        title: BlocBuilder<ChatCubit, ChatState>(
+          builder: (context, state) {
+            final other = state.other ?? widget.other;
+            final status = state.otherTyping ? 'typing…' : presenceText(other);
+            return Row(
+              children: [
+                UserAvatar(
+                  initials: other.initials,
+                  radius: 18,
+                  online: other.online,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(other.name, overflow: TextOverflow.ellipsis),
+                      Text(
+                        status,
+                        key: const Key('chatStatus'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: state.otherTyping
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
       body: Column(
@@ -93,6 +118,7 @@ class _ChatViewState extends State<_ChatView> {
                   itemBuilder: (context, i) => MessageBubble(
                     message: messages[i],
                     isMine: messages[i].isMine(widget.myId),
+                    isRead: state.isRead(messages[i]),
                   ),
                 );
               },
@@ -118,6 +144,7 @@ class _ChatViewState extends State<_ChatView> {
                           vertical: 10,
                         ),
                       ),
+                      onChanged: context.read<ChatCubit>().onTextChanged,
                       onSubmitted: (_) => _send(),
                     ),
                   ),

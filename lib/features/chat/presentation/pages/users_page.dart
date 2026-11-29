@@ -7,6 +7,8 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
 import '../bloc/users_cubit.dart';
+import '../../domain/chat_repository.dart';
+import '../presence_text.dart';
 import '../widgets/user_avatar.dart';
 
 /// Home screen: everyone you can chat with.
@@ -48,7 +50,14 @@ class _UsersView extends StatelessWidget {
             key: const Key('signOut'),
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
-            onPressed: () => context.read<AuthCubit>().signOut(),
+            onPressed: () async {
+              final auth = context.read<AuthCubit>();
+              final id = auth.state?.id;
+              if (id != null) {
+                await getIt<ChatRepository>().setPresence(id, online: false);
+              }
+              await auth.signOut();
+            },
           ),
         ],
       ),
@@ -80,9 +89,12 @@ class _UsersView extends StatelessWidget {
                   itemBuilder: (context, i) {
                     final user = users[i];
                     return ListTile(
-                      leading: UserAvatar(initials: user.initials),
+                      leading: UserAvatar(
+                        initials: user.initials,
+                        online: user.online,
+                      ),
                       title: Text(user.name),
-                      subtitle: Text(user.email),
+                      subtitle: Text(presenceText(user)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push(
                         AppRoutes.chatPath(user.id),

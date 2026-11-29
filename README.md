@@ -24,7 +24,7 @@
 | ⏳ | Google sign-in |
 | ✅ | People list with search, and 1:1 real-time chat (Cloud Firestore) |
 | ✅ | Firestore security rules: only chat members can read or write |
-| ⏳ | Typing indicator, online status, read receipts |
+| ✅ | Online status and last seen, typing indicator, read receipts (✓ / ✓✓) |
 | ⏳ | Image messages (Firebase Storage) |
 | ⏳ | Push notifications (FCM) |
 
@@ -71,8 +71,8 @@ Tests never touch Firebase: they use in-memory fake repositories.
 ### Firestore data model
 
 ```
-users/{uid}                     name, nameLower, email
-chats/{uidA_uidB}               members, lastMessage, updatedAt
+users/{uid}                     name, nameLower, email, online, lastSeen
+chats/{uidA_uidB}               members, lastMessage, updatedAt, typing{uid}, lastRead{uid}
 chats/{uidA_uidB}/messages/{id} senderId, text, sentAt
 ```
 

@@ -20,7 +20,7 @@ class ChatApp extends StatefulWidget {
   State<ChatApp> createState() => _ChatAppState();
 }
 
-class _ChatAppState extends State<ChatApp> {
+class _ChatAppState extends State<ChatApp> with WidgetsBindingObserver {
   late final AuthCubit _auth = getIt<AuthCubit>();
   late final GoRouter _router = createRouter(_auth);
   late final StreamSubscription<AppUser?> _profileSync;
@@ -28,6 +28,7 @@ class _ChatAppState extends State<ChatApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Keep the signed-in user's public profile in Firestore so others can
     // find them in the user list.
     _saveProfile(_auth.state);
@@ -36,15 +37,32 @@ class _ChatAppState extends State<ChatApp> {
 
   void _saveProfile(AppUser? user) {
     if (user == null) return;
+    final repo = getIt<ChatRepository>();
     unawaited(
-      getIt<ChatRepository>().saveProfile(
-        ChatUser(id: user.id, name: user.name, email: user.email),
-      ),
+      repo
+          .saveProfile(
+            ChatUser(id: user.id, name: user.name, email: user.email),
+          )
+          .then((_) => repo.setPresence(user.id, online: true)),
     );
+  }
+
+  /// Online while the app is in the foreground, offline otherwise.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final id = _auth.state?.id;
+    if (id == null) return;
+    final online = state == AppLifecycleState.resumed;
+    if (state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(getIt<ChatRepository>().setPresence(id, online: online));
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_profileSync.cancel());
     _router.dispose();
     super.dispose();

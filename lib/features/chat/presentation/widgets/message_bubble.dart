@@ -5,10 +5,18 @@ import '../../../../core/theme/app_colors.dart';
 import '../../domain/message.dart';
 
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({required this.message, required this.isMine, super.key});
+  const MessageBubble({
+    required this.message,
+    required this.isMine,
+    this.isRead = false,
+    super.key,
+  });
 
   final Message message;
   final bool isMine;
+
+  /// Only meaningful for my messages.
+  final bool isRead;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +55,26 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                time,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: isMine ? Colors.white70 : scheme.onSurfaceVariant,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    time,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isMine ? Colors.white70 : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (isMine && message.sentAt != null) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      isRead ? Icons.done_all : Icons.done,
+                      key: Key(isRead ? 'readTick' : 'sentTick'),
+                      size: 14,
+                      color: isRead ? Colors.white : Colors.white70,
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
