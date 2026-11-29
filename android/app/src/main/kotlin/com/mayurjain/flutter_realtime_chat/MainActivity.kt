@@ -1,0 +1,5 @@
+package com.mayurjain.flutter_realtime_chat
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()
